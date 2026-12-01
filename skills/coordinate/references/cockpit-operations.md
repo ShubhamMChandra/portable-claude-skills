@@ -29,9 +29,10 @@ profile only when a real spawn needs it.
 
 | Profile | Runs as | Permissions | Writes | Reports via |
 |---|---|---|---|---|
-| **Thread** (subsystem owner) | `claude --worktree <slug> --bg` session | worker overlay | its subsystem's scope | owns its lanes' collection; reports material changes to the XO |
-| **Code worker** | worktree `--bg` session | tight overlay (PR flow, no merge) | its worktree; pushes `feat/*` etc.; opens PR, never merges | the PR itself + reviewer gate |
-| **Build worker** | worktree `--bg` session | generous-tooling overlay (script runs, broad reads) | ONE scratch namespace only | `DONE.md` written last; owner integrates |
+| **Thread** (subsystem owner) | `claude --worktree <slug> --bg` session | `code` overlay | its subsystem's scope | owns its lanes' collection; reports material changes to the XO |
+| **Code worker** | worktree `--bg` session | `code` overlay (PR flow, no merge) | its worktree; pushes one typed branch (`<type>/<author>/<slug>`); opens PR, never merges | the PR itself + reviewer gate |
+| **Build worker** | worktree `--bg` session | `build` overlay (script runs, broad reads) | ONE scratch namespace only | `DONE.md` written last; owner integrates |
+| **Document worker** (XO protocol) | `--bg` session in the one checkout | `doc` overlay (no git, one folder) | its deliverable folder only | dated "Drafted" line, then one report to the XO |
 | **Execution lane** | external CLI dispatch (e.g. an agentic coding CLI) | that tool's sandbox | per lane brief | owner starts a watcher at dispatch, collects by task id |
 | **Scout** | in-process subagent (cheap model) | read-only | nothing | digest to caller; never authority |
 | **Planner** | in-process plan-type subagent | read-only | nothing | draft plan; the owner judges/edits it |
@@ -49,7 +50,11 @@ or PR bodies.
 - **Canonical spawn**, from the repo directory:
   `claude --worktree <slug> --bg --permission-mode acceptEdits --settings <overlay.json> "<brief>"`.
   Worktrees land at `<repo>/.claude/worktrees/<slug>`; the auto-created branch
-  is `worktree-<slug>`.
+  is `worktree-<slug>`. The `code` overlay allows a push only for a typed
+  branch, so the worker's first git step is
+  `git switch -c <type>/<author>/<slug>`. It then pushes with exactly
+  `git push origin <branch>` or `git push -u origin <branch>`; anything after
+  the branch name is refused.
 - **The spawner titles the session.** `set_session_title` does not exist
   inside CLI-spawned sessions — set the title from the spawning session using
   the worker's session id. Titles name the session's GOAL (the deliverable
@@ -59,18 +64,58 @@ or PR bodies.
   stalls it on its first Read. Copy the brief to `<worktree>/WORKER-BRIEF.md`
   after the worktree exists (and never commit that file), or inline short
   briefs in the spawn prompt.
-- **Overlay matches the work.** Keep two permission overlays
-  ([templates](../templates/)): a tight one for PR-flow code workers, a
-  generous-tooling one for build workers that run scripts and read broadly.
-  A build worker on the tight overlay stalls on its first script run.
+- **Overlay matches the work.** Every overlay is generated from one rules
+  file, [fences/rules.json](../fences/rules.json), by `fences/fences.py`. Never
+  edit an overlay by hand. There are three profiles:
+  - `code`: a tight one for PR-flow code workers and threads. It is committed
+    at [templates/worker-settings.json](../templates/worker-settings.json).
+  - `build`: a generous-tooling one for build workers that run scripts and read broadly.
+  - `doc`: for the XO protocol's document workers. It refuses every git
+    command and every edit outside one folder.
+
+  `build` and `doc` take paths that differ per spawn, so render them at spawn:
+  `python3 <coordinate skill folder>/fences/fences.py render build repo=<repo> scratch=<dir>`
+  or `... render doc folder=<folder>`. The command prints the path of a fresh
+  overlay file; pass that to `--settings`. Spawn a document worker with
+  `--permission-mode dontAsk` and without `--worktree`. A build worker on the
+  `code` overlay stalls on its first script run.
 - **One write namespace per worker, stated absolutely.** Everything else is
   read-only to it. The owning thread integrates.
+- **Code runs from files, never inline.** `python -c`, `node -e` and their kin
+  are refused. An inline snippet can do anything, so it walks around every
+  command-pattern rule and leaves nothing to review.
+- **No option that makes git run a program or write a file.** `--upload-pack`
+  and `--ext-diff` run another program, and `--output` writes outside the
+  worker's namespace. All three are refused by their shortest unique prefix,
+  because git accepts an abbreviated long option.
 - **PR bodies from a file.** An inline multiline `--body` argument trips
   shell-safety prompting that auto-accept modes will NOT approve, and an
   unattended session stalls there forever. `gh pr create --body-file <file>`.
 - **Completion signal on disk.** `DONE.md` written last: what was built, exact
   file list, remaining gaps — or the blocker and what was tried. The collector
   reads disk, not messages.
+
+### What an overlay is, and is not
+
+A permission rule matches a command's text, not its parsed arguments. Three
+things follow.
+
+- **It is a fence, not a sandbox.** An overlay stops a cooperative worker from
+  breaking a rule by mistake. It does not contain a hostile one: a code worker
+  may run the test suite, and a test can run anything.
+- **An unusual spelling stalls; it is not approved.** A command the patterns
+  cannot place (a `git -C` prefix, an environment-variable prefix, a rare flag
+  cluster) matches no allow rule, so the worker waits at a prompt. Protection
+  of `main` on the git host is the backstop (see `setup-multiagent`, Step 3).
+- **It reaches command-line spawns only.** A worker started with `--settings`
+  gets the overlay. A worker started through an app's session tool takes none,
+  so its brief and the XO's wake checks stay its only fence.
+
+**Growing a fence.** A stalled worker becomes a board item. The coordinator
+proposes the exact pattern, the rule it belongs to, and one example command.
+The user adds them to `rules.json`, then runs `fences.py sync` and
+`fences.py check`. The check refuses a broad pattern that gives no reason, and
+a worker can edit neither the rules nor its own overlay.
 
 ## Messaging: trust disk, check outcomes
 
@@ -124,7 +169,7 @@ a registry sweep remains the dead-owner fallback.
 ## Known stall inventory (check these before blaming the model)
 
 1. Worker reading a brief outside its workspace → prompt-stall.
-2. Build work on the tight overlay → prompt-stall on first script run.
+2. Build work on the `code` overlay → prompt-stall on first script run.
 3. Inline multiline PR body → shell-safety prompt-stall.
 4. Push with a credential that lacks repo access → correct hard stop; needs
    the Captain.

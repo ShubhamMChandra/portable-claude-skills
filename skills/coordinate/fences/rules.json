@@ -214,7 +214,7 @@
     {
       "id": "no-git-exec-options",
       "why": "--upload-pack runs an arbitrary program and --ext-diff runs a configured external diff tool, smuggled through allowed fetch and diff.",
-      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "One write namespace per worker, stated absolutely."},
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "No option that makes git run a program or write a file."},
       "profiles": ["code", "build"],
       "deny": [
         "git *--upl*",
@@ -481,7 +481,7 @@
     {
       "id": "no-inline-code",
       "why": "Inline interpreter code can run any action, so it walks around every command-text fence here.",
-      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "never disarm a check to pass it"},
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "Code runs from files, never inline."},
       "profiles": ["code", "build"],
       "deny": [
         "python -c *",

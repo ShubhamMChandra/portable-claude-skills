@@ -118,7 +118,15 @@ Running a cockpit for real — crew profiles, spawn mechanics, permission
 overlays, lane watchers, the authority ledger, and the verified stall
 inventory — is documented in
 [references/cockpit-operations.md](references/cockpit-operations.md), with
-copyable overlays and the watcher script in [templates/](templates/).
+the watcher script and the generated `code` overlay in [templates/](templates/).
+
+Permission overlays come from one rules file. Render one for a document or
+build worker at spawn, and pass the path it prints to `--settings`:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/fences/fences.py" render doc folder=<deliverable folder>
+python3 "${CLAUDE_SKILL_DIR}/fences/fences.py" render build repo=<repo> scratch=<dir>
+```
 
 ## XO mode — one voice to the user
 
