@@ -170,7 +170,8 @@ for a in "${REPO_AGENTS[@]}"; do [[ -f "$h/.claude/agents/$a.md" ]] || missing="
 check "1b every repo skill (with .pcs-origin) and agent present${missing:+ (missing:$missing)}" same_text "$missing" ""
 check "1c manifest starts with the repo commit" same_text "$(head -n 1 "$h/.claude/.pcs/manifest")" "commit $HEAD_SHA"
 check "1d manifest has one line per unit ($UNIT_COUNT)" same_text "$(grep -c '^unit ' "$h/.claude/.pcs/manifest")" "$UNIT_COUNT"
-check "1e no .pcs-origin in third-party skills" test ! -e "$h/.claude/skills/tdd/.pcs-origin"
+check "1e .pcs-origin only in this repo's skills" same_text \
+  "$(find "$h/.claude/skills" -name .pcs-origin | wc -l | tr -d ' ')" "${#REPO_SKILLS[@]}"
 check "1f .pcs-origin names unit and commit" same_text "$(cat "$h/.claude/skills/teach-me/.pcs-origin")" "unit skill:teach-me
 commit $HEAD_SHA"
 check "1g library marker and commands present" test -f "$h/.claude-skills/.installed-by-portable-claude-skills" -a -f "$h/.claude/commands/prd.md"
@@ -423,6 +424,75 @@ h="$(new_home t14)"
 PCS_LIBRARY_SHA=1111111111111111111111111111111111111111 pcs "$h"; rc=$?
 check "14a exits non-zero" bash -c "[ $rc != 0 ]"
 check "14b HOME still empty" same_text "$(ls -A "$h")" ""
+
+# ---------------------------------------------------------------------------
+scenario "symlinked targets are never followed or replaced"
+h="$(new_home t15)"
+mkdir -p "$h/.claude/skills" "$h/.claude/agents" "$h/elsewhere/teach-me"
+echo "mine" > "$h/elsewhere/teach-me/SKILL.md"
+ln -s "$h/elsewhere/teach-me" "$h/.claude/skills/teach-me"
+ln -s "$h/nowhere.md" "$h/.claude/agents/developer.md"
+before="$(snapshot "$h")"
+pcs "$h"; rc=$?
+check "15a install exits 3" rc_is "$rc" 3
+check "15b live link is a symlink conflict" has '^conflict +skill:teach-me +symlink$'
+check "15c dangling link is a symlink conflict" has '^conflict +agent:developer +symlink$'
+pcs "$h" adopt skill:teach-me; rc=$?
+check "15d adopt of a symlinked unit exits 3" rc_is "$rc" 3
+pcs "$h" adopt --all; rc=$?
+check "15e adopt --all with a symlink conflict exits 3" rc_is "$rc" 3
+check "15f links and tree unchanged" same_text "$(snapshot "$h")" "$before"
+
+# ---------------------------------------------------------------------------
+scenario "adopt --all adopts every conflict that is not skip-listed"
+h="$(new_home t16)"
+seed_personal "$h"
+printf 'library\n' > "$h/.claude/pcs.skip"
+pcs "$h" adopt --all; rc=$?
+check "16a adopt --all exits 0" rc_is "$rc" 0
+check "16b both conflicts adopted" bash -c "grep -q '^\[portable-claude-skills\] adopted agent:architect' '$OUT' && grep -q 'adopted skill:coordinate' '$OUT'"
+check "16c backup written" test -f "$(first_backup "$h").claude/agents/architect.md"
+check "16d library untouched" test ! -e "$h/.claude-skills/.installed-by-portable-claude-skills"
+pcs "$h"; rc=$?
+check "16e next install exits 0" rc_is "$rc" 0
+check "16f plan after install is clean" clean_plan "$h"
+
+# ---------------------------------------------------------------------------
+scenario "adopt refuses a skip-listed unit"
+h="$(new_home t17)"
+seed_personal "$h"
+printf 'agent:architect\n' > "$h/.claude/pcs.skip"
+before="$(snapshot "$h")"
+pcs "$h" adopt agent:architect; rc=$?
+check "17a exits 3" rc_is "$rc" 3
+check "17b says why" has 'refusing agent:architect: it is listed in pcs.skip'
+check "17c nothing written" same_text "$(snapshot "$h")" "$before"
+
+# ---------------------------------------------------------------------------
+scenario "check with no DIR"
+h="$(new_home t18)"
+pcs "$h" check; rc=$?
+check "18a empty HOME: exits 1" rc_is "$rc" 1
+check "18b empty HOME: nothing written" same_text "$(ls -A "$h")" ""
+pcs "$h" > /dev/null
+pcs "$h" check; rc=$?
+check "18c after install: exits 0" rc_is "$rc" 0
+check "18d prints the installed commit" has "^installed commit: $HEAD_SHA$"
+check "18e prints the repo HEAD" has "^repo HEAD: +$HEAD_SHA$"
+
+# ---------------------------------------------------------------------------
+scenario "HOME that is itself a git repo with CRLF attributes"
+h="$(new_home t19)"
+g -C "$h" init -q
+git -C "$h" config core.autocrlf true
+printf '* text eol=crlf\n' > "$h/.gitattributes"
+pcs "$h"; rc=$?
+check "19a install exits 0" rc_is "$rc" 0
+before="$(snapshot "$h")"
+pcs "$h"; rc=$?
+check "19b second run exits 0" rc_is "$rc" 0
+check "19c second run byte-identical" same_text "$(snapshot "$h")" "$before"
+check "19d plan is clean" clean_plan "$h"
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" == 0 ]]
