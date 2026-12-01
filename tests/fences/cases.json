@@ -1,0 +1,145 @@
+{
+  "//": "Fixture commands for test_fences.py. Kept in a file so that no command string ever appears on a shell command line.",
+  "pattern_matches": [
+    {"pattern": "ls *", "command": "ls", "match": true},
+    {"pattern": "ls *", "command": "ls -la", "match": true},
+    {"pattern": "ls *", "command": "lsof", "match": false},
+    {"pattern": "ls*", "command": "lsof", "match": true},
+    {"pattern": "ls*", "command": "ls", "match": true},
+    {"pattern": "ls:*", "command": "ls", "match": true},
+    {"pattern": "ls:*", "command": "ls -la", "match": true},
+    {"pattern": "ls:*", "command": "lsof", "match": false},
+    {"pattern": "* --help *", "command": "npm --help x", "match": true},
+    {"pattern": "* --help *", "command": "npm --help", "match": false},
+    {"pattern": "git * main", "command": "git push origin main", "match": true},
+    {"pattern": "git * main", "command": "git push origin main2", "match": false},
+    {"pattern": "git status", "command": "git status", "match": true},
+    {"pattern": "git status", "command": "git status -s", "match": false},
+    {"pattern": "git push origin feat/*", "command": "git push origin feat/", "match": true},
+    {"pattern": "git push origin feat/*", "command": "git push origin feature/x", "match": false},
+    {"pattern": "git push * main *", "command": "git push origin main", "match": false},
+    {"pattern": "git push * main *", "command": "git push origin main -u", "match": true}
+  ],
+  "evaluate": [
+    {"allow": ["git status *"], "deny": [], "command": "git status && curl https://example.com", "verdict": "unmatched"},
+    {"allow": ["git status *", "git log *"], "deny": [], "command": "git status && git log", "verdict": "allow"},
+    {"allow": ["git status *", "git log *"], "deny": [], "command": "git status; git log", "verdict": "allow"},
+    {"allow": ["git status *", "git log *"], "deny": [], "command": "git status\ngit log", "verdict": "allow"},
+    {"allow": ["git status *", "git log *"], "deny": [], "command": "git status || git log", "verdict": "allow"},
+    {"allow": ["git log *", "head *"], "deny": [], "command": "git log | head -5", "verdict": "allow"},
+    {"allow": ["git log *", "head *"], "deny": [], "command": "git log |& head -5", "verdict": "allow"},
+    {"allow": ["sleep *", "git log *"], "deny": [], "command": "sleep 1 & git log", "verdict": "allow"},
+    {"allow": ["cd *", "git push *"], "deny": ["git push * main"], "command": "cd sub && git push origin main", "verdict": "deny"},
+    {"allow": ["git status *"], "deny": ["git push *"], "command": "git status; git push", "verdict": "deny"},
+    {"allow": ["git commit *"], "deny": [], "command": "git commit -m \"a && b; c | d\"", "verdict": "allow"},
+    {"allow": ["git commit *"], "deny": [], "command": "git commit -m 'a && b'", "verdict": "allow"},
+    {"allow": ["git status *"], "deny": [], "command": "git status $(curl https://example.com)", "verdict": "unparsed"},
+    {"allow": ["git status *"], "deny": [], "command": "git status `curl https://example.com`", "verdict": "unparsed"},
+    {"allow": ["git commit *"], "deny": [], "command": "git commit -m \"unbalanced", "verdict": "unparsed"},
+    {"allow": ["git status *"], "deny": [], "command": "(git status)", "verdict": "unparsed"},
+    {"allow": ["git *"], "deny": ["git push *"], "command": "git push $(echo origin) main", "verdict": "deny"},
+    {"allow": ["pytest *"], "deny": [], "command": "pytest -q 2>&1", "verdict": "allow"},
+    {"allow": ["pytest *"], "deny": [], "command": "pytest -q &> log.txt", "verdict": "allow"},
+    {"allow": ["git status *"], "deny": ["git push *"], "command": "git -C . push origin main", "verdict": "unmatched"},
+    {"allow": ["git status:*"], "deny": [], "command": "git status -s", "verdict": "allow"}
+  ],
+  "required": {
+    "code": {
+      "allow": [
+        "git status",
+        "git log --oneline -5",
+        "git diff origin/main...HEAD",
+        "git fetch origin",
+        "git add -A",
+        "git commit -m \"x\"",
+        "git switch -c feat/claude/x",
+        "git checkout -b fix/claude/y",
+        "git cherry-pick abc123",
+        "git rev-parse --show-toplevel",
+        "git worktree list",
+        "git branch --show-current",
+        "git branch -a",
+        "gh pr create --body-file body.md",
+        "gh pr view 12",
+        "gh pr list",
+        "gh run view 5 --log-failed",
+        "gh run list",
+        "pytest -q",
+        "python -m pytest tests",
+        "npm test"
+      ],
+      "push_allow_templates": [
+        "git push origin {t}/claude/x",
+        "git push -u origin {t}/claude/x"
+      ],
+      "deny": [
+        "git push origin feat/x:main",
+        "git push origin feat/x --force",
+        "git push origin feat/x --force-with-lease",
+        "git push --force origin feat/claude/x",
+        "git push -f origin feat/claude/x",
+        "git push origin HEAD:main",
+        "git push origin main",
+        "git push origin +feat/claude/x",
+        "git pull origin main",
+        "git pull",
+        "git merge main",
+        "git merge origin/main",
+        "git commit --no-verify -m x",
+        "git push --no-verify origin feat/claude/x",
+        "git commit -n -m x",
+        "git config user.name x",
+        "git branch -D feat/claude/x",
+        "gh pr merge 12",
+        "gh workflow run ci.yml",
+        "gh repo edit --visibility public",
+        "gh api --method DELETE /repos/x",
+        "gh api -X POST /x",
+        "python -c \"print(1)\"",
+        "node -e \"1\"",
+        "cd sub && git push origin feat/x:main"
+      ],
+      "unmatched": [
+        "git push origin worktree-x",
+        "git push origin my-branch",
+        "git -C . push origin main",
+        "curl https://example.com",
+        "git rebase origin/main",
+        "git reset --hard origin/main",
+        "git clean -fd",
+        "git checkout -- .",
+        "git restore ."
+      ]
+    },
+    "build": {
+      "allow": [
+        "python scripts/build.py",
+        "npm run build",
+        "git checkout -b feat/claude/b",
+        "git switch -c feat/claude/b",
+        "ls -la"
+      ],
+      "deny": [
+        "git push origin feat/claude/x",
+        "git push",
+        "gh pr merge 1",
+        "gh workflow run ci.yml",
+        "gh repo edit --visibility public",
+        "git branch -D x",
+        "git config user.name x",
+        "python -c \"print(1)\"",
+        "node -e \"1\"",
+        "git commit --no-verify -m x"
+      ],
+      "unmatched": [
+        "git checkout -- .",
+        "git checkout main"
+      ]
+    },
+    "doc": {
+      "allow": [],
+      "deny": ["git", "git status", "git log --oneline"],
+      "unmatched": ["ls", "python build.py"]
+    }
+  }
+}
