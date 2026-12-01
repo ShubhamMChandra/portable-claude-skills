@@ -48,8 +48,19 @@ names what it gates:
 - **Decide**: minutes, answerable from a phone. "Pick A or B; gates the T4 draft."
 - **Review**: needs focused time at the desk. "Read the memo v3; gates Friday's send."
 
-Three rules keep the queue honest. Enforce them with a script that prints the
-queue if you can, because a rule that lives only in prose gets skipped.
+Three rules keep the queue honest. A rule that lives only in prose gets skipped,
+so a script enforces the first two. Run it at every wake and relay what it
+prints. Never write the queue from memory.
+
+```
+python3 <coordinate skill folder>/scripts/queue.py
+```
+
+[SKILL.md](../SKILL.md) gives this command with the folder filled in. The
+script reads the board (`tracker.md`) and each deliverable's `brief.md`, then
+prints DECIDE, REVIEW, HELD and IN FLIGHT. It only reads. The file shapes it
+expects are in [templates/records/](../templates/records/). A line it cannot
+parse is listed under PROBLEMS and never reaches the user's queue.
 
 1. **A cold read gates the Review queue.** Before any document enters it, a
    session that did not write it reads it cold, as the user would. Brief that
@@ -57,13 +68,28 @@ queue if you can, because a rule that lives only in prose gets skipped.
    is a list of every term, code or line the user would have to ask about. An
    empty list is the entry condition. A non-empty list means a new version and a
    *delta* cold read of only the changed lines, so the reads converge.
+
+   The script holds a Review item until the deliverable's `brief.md` log has a
+   `Cleared cold-read` line and a `Cleared prose-scan` line for the exact text
+   (an item's `Checks:` field can name other checks). Each line carries a
+   **pin**: the first eight hex digits of the text's SHA-256.
+
+   - The reader runs `queue.py pin <doc>` *before* reading and reports that pin
+     with its list. Give the reader the full command, because only the session
+     that loaded this skill knows the folder.
+   - The XO writes the `Cleared` line with the reported pin. It never re-pins,
+     because a re-pin would clear an edit made during the read.
+   - Any later edit changes the pin, so the item is held again.
+   - The item is also held when the cold reader's name matches the `by` of a
+     `Drafted` line, or when no `Drafted` line names an author.
 2. **Default on silence for reversible, in-scope picks.** A pick that is
    reversible, in scope and not outward-facing goes ahead after a stated wait
    (for example four hours, or at once if its deadline is under a day away). The
    XO then tells the user in one line what it did. Hard-to-undo calls,
    pattern-setting calls and anything outward-facing still wait. Every Decide
-   item states its default: `default: <what the XO does> at <time>`, or
-   `default: none (<why it waits>)`.
+   item states its default: `Default: <what the XO does> at <YYYY-MM-DD HH:MM>`,
+   or `Default: none (<why it waits>)`. The script marks a default `[DUE]` once
+   its time has passed.
 3. **One ready-to-read drop, after the gates.** No version reaches the user until
    its checks and its cold read are done. Hand-overs go in one batch, in reading
    order, with each item's due date. Never send "hold your read, v4 is coming":
@@ -76,8 +102,8 @@ queue if you can, because a rule that lives only in prose gets skipped.
 the memory and context compaction is not):
 
 1. Archive the previous XO sessions.
-2. Read the project instructions, the newest XO hand-off summary, then the queue
-   and the In flight table.
+2. Read the project instructions and the newest XO hand-off summary, then run
+   the queue script for the queue and the In flight rows.
 3. Ask the user what happened off the record since the last block: what came in,
    what went out, what was decided out loud. Pre-fill each from any inbox or
    tracker you can read, so the user only confirms or corrects.
@@ -91,7 +117,8 @@ the memory and context compaction is not):
   user will need before they ask. Report in a line. Pause only for hard-to-undo
   or pattern-setting calls.
 - Fill an In flight row when a worker starts: task, folder, model, record commit
-  at start, time window.
+  at start, time window (`Started` and `Until`). The script marks a row
+  `OVERDUE` once its window ends with no `Drafted` line.
 - Concurrency: one drafting worker at a time while the XO runs unattended; up to
   three, in dependency order, when the user is at the desk.
 - Run the **first worker ever** while the user is at the desk, on a trivial task.
@@ -99,6 +126,7 @@ the memory and context compaction is not):
   runs unattended.
 - When a shared fact changes, message every running worker to re-read it.
 - Stage and commit a worker's folder only after its dated "Drafted" line exists.
+  The script then shows the row as `drafted: ready to commit`.
 
 **Before anything enters the Review queue** (the consistency pass):
 
@@ -108,7 +136,9 @@ the memory and context compaction is not):
 3. Pressure-test anything outward-bound: who would read this wrong, and what has
    the recipient said since it was built?
 4. Run a de-AI prose scan (for example the `humanizer` skill).
-5. Record every check run with its result, "none found" included.
+5. Record every check run with its result, "none found" included, as a
+   `Cleared <check>` line in the deliverable's `brief.md` with the pin of the
+   text that was checked.
 6. Triage findings: **blocks delivery** (wrong number, factual error, data that
    contradicts the story), **should fix** (wording, missing source, drift), or
    **polish**.
@@ -143,7 +173,7 @@ For a repo with no PRs, no CI, no branches and one checkout (a client data room,
 a writing project), Steps 1 to 4 of [SKILL.md](../SKILL.md) do not apply. The XO
 instead:
 
-1. Reads the queue first, then the In flight table, then the rest of the board.
+1. Runs the queue script first, then reads the rest of the board.
 2. Runs the cold-start checks above (expect one worktree).
 3. Starts workers from the brief template, sharing the one checkout, each
    writing only its own folder.

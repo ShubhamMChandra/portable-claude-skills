@@ -8,6 +8,9 @@ have a strong model review the brief adversarially.
 Paste a real finished unit from an already-checked draft into the example slot
 every time. A brief with the slot empty is not sent.
 
+Before sending, start the folder's `brief.md` with the `## Log` section from
+[records/brief-log.md](records/brief-log.md). The queue tool reads that log.
+
 ---
 
 You are a worker. Deliverable: [task ID and name]. Folder: `[path/]`.
@@ -19,8 +22,11 @@ Out of scope: [list]. The XO (session titled "[XO title]") started you at
 
 ## Fences
 
-- Write only inside `[folder]`. In its `brief.md`, write only dated "Drafted",
-  "In progress", "Disagreements" and "Assumes" lines.
+- Write only inside `[folder]`. In its `brief.md`, write only log lines, under
+  the `## Log` heading, in exactly this shape:
+  `- YYYY-MM-DD HH:MM <Kind>: <text>`. Your kinds are `Drafted`, `In-progress`,
+  `Disagreements` and `Assumes`. Never write a `Cleared` line: the XO writes
+  those after a check. The XO's queue tool rejects any other shape.
 - Run no git of any kind. The XO commits your folder.
 - Message only `parent`, only when done or blocked. Never message the user.
 - If the user speaks in this session, answer about this deliverable only. Write
@@ -38,8 +44,8 @@ Out of scope: [list]. The XO (session titled "[XO title]") started you at
 ## Window
 
 Finish within [n] hours. The machine may sleep at any moment, so write to disk
-as you go. If time runs out, leave the file readable, add a dated
-"In progress: done / next" line to `brief.md`, and report that.
+as you go. If time runs out, leave the file readable, add an
+`In-progress: done / next` log line to `brief.md`, and report that.
 
 ## The task
 
@@ -69,13 +75,15 @@ marking replaces asking.
 
 - Prose scan: no AI vocabulary, no em dashes, no bolded inline headers.
 - Counts in the text match the tables; the version label matches the file.
-- Add a dated "Assumes" list to `brief.md`: every statement the page takes as
-  true that no source proves, one line each with what it rests on.
+- Add an `Assumes` log line to `brief.md`, with one indented sub-bullet for
+  every statement the page takes as true that no source proves, each with what
+  it rests on.
 - Every quote carries the load-bearing words of the claim it supports.
 - Write every line so the user could say it aloud: no internal codes, no term
   they would have to ask about. A cold reader checks this before they see it.
-- Only when every citation checks: add "Drafted [version] on [date]; facts as of
-  record [sha]" to `brief.md`.
+- Only when every citation checks, add this log line to `brief.md`:
+  `- [YYYY-MM-DD HH:MM] Drafted: [version]; facts as of record [sha] | by: [your session name]`.
+  The `by` names you as the author, so the cold reader must be someone else.
 
 ## Report to `parent`, twelve lines at most
 
