@@ -302,10 +302,10 @@ class WindowsPaths(unittest.TestCase):
 
     def test_relative_to_drive_repo(self):
         data, _, _ = fences.load_rules(RULES)
-        got = fences.resolve_params(data, "doc", {"repo": "C:\\Users\\a\\repo",
+        got = fences.resolve_params(data, "doc", {"repo": "C:\\work\\repo",
                                                   "folder": "deliverables\\t1"})
-        self.assertEqual(got["folder"], "//c/Users/a/repo/deliverables/t1")
-        self.assertEqual(got["repo"], "//c/Users/a/repo")
+        self.assertEqual(got["folder"], "//c/work/repo/deliverables/t1")
+        self.assertEqual(got["repo"], "//c/work/repo")
 
     def test_escape_from_repo_rejected(self):
         data, _, _ = fences.load_rules(RULES)
