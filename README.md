@@ -39,10 +39,60 @@ the large reference library and its slash commands.
 | `~/.claude/agents/` | This repo's agents |
 | `~/.claude/commands/` | 21 slash commands from [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) |
 | `~/.claude-skills/` | The alirezarezvani/claude-skills reference library (~300 skills, read on demand, not auto-loaded) |
+| `~/.claude/.pcs/` | The installer's own record: a manifest of what it installed, and backups |
 
-It only replaces the entries it installs; everything else under `~/.claude` is
-left alone. An existing `~/.claude-skills` that this script didn't create is
-moved aside to `~/.claude-skills.bak-<timestamp>` rather than deleted.
+### It only changes what it installed
+
+`install.sh` treats each skill, agent, command and the library as one *unit*.
+It records every unit it writes in `~/.claude/.pcs/manifest`. On a later run it
+updates a unit only if you have not changed it since.
+
+- **Nothing of yours is overwritten.** A unit that you edited, or that was
+  there before the installer ran, is a *conflict*. Any conflict stops the whole
+  run: nothing is written and the command exits 3. A release therefore never
+  lands half applied.
+- **Preview first.** `bash install.sh plan` prints what a run would do and
+  writes nothing.
+- **Resolve a conflict in one of two ways.** `bash install.sh adopt <unit>`
+  takes this repo's version and keeps yours in `~/.claude/.pcs/backup/`. Or add
+  the unit id (for example `agent:compliance`) to `~/.claude/pcs.skip` to keep
+  yours. That file is yours; the installer never writes it.
+- **A deletion sticks.** If you delete an installed unit, it stays deleted.
+- **Agent `model:` and `effort:` lines are yours.** An update or an adopt takes
+  the new agent text and keeps the values you set.
+- **Symlinks are never followed or replaced.** The library is also not
+  replaced when that would leave a symlink in `~/.claude` pointing at nothing.
+
+A fresh machine has nothing to conflict with, so the cloud one-liner above
+installs everything with no extra steps.
+
+**First run on a machine that already has a `~/.claude`.** Expect conflicts,
+because there is no record yet of what is yours. Run `plan`, list what you want
+to keep in `pcs.skip`, then `adopt` the rest. `adopt --all` takes every
+remaining conflict.
+
+### Is a copy behind?
+
+A skill installed from this repo carries a `.pcs-origin` stamp, and each
+paste-in `CLAUDE.md` block carries a version marker. So a copy can say which
+version it is.
+
+- `bash install.sh check <project dir>` finds both kinds of stamp under a
+  project and reports each copy as `current`, `behind` or unknown.
+- `bash install.sh check` with no directory compares what is installed with
+  this checkout.
+
+A copy made before these stamps existed has none. Add the marker by hand once.
+
+### Sending a local improvement back
+
+1. Copy the change into a branch of this repo. For a stamped copy, the stamp
+   names the commit to diff against.
+2. Run `bash tests/leak-scan.sh`. It fails on home paths, email addresses and
+   secret-like file names. Add `--words <file>`, with one private word per
+   line, to also catch names that must not leave your machine. Never commit
+   that file.
+3. Open a PR. CI runs the same scan.
 
 ## What's inside
 
