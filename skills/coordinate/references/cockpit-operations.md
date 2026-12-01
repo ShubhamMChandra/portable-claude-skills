@@ -91,6 +91,10 @@ or PR bodies.
 - **PR bodies from a file.** An inline multiline `--body` argument trips
   shell-safety prompting that auto-accept modes will NOT approve, and an
   unattended session stalls there forever. `gh pr create --body-file <file>`.
+- **Commit messages from a file when you can.** `git commit -F <file>` is the
+  one commit form the overlay can check completely, because nothing may follow
+  the file name. An inline `-m` message is free text, so a pattern cannot tell
+  the message from a flag placed after it.
 - **Completion signal on disk.** `DONE.md` written last: what was built, exact
   file list, remaining gaps — or the blocker and what was tried. The collector
   reads disk, not messages.
@@ -104,9 +108,15 @@ things follow.
   breaking a rule by mistake. It does not contain a hostile one: a code worker
   may run the test suite, and a test can run anything.
 - **An unusual spelling stalls; it is not approved.** A command the patterns
-  cannot place (a `git -C` prefix, an environment-variable prefix, a rare flag
-  cluster) matches no allow rule, so the worker waits at a prompt. Protection
-  of `main` on the git host is the backstop (see `setup-multiagent`, Step 3).
+  cannot place (a `git -C` prefix, an environment-variable prefix, a flag
+  cluster in first position) matches no allow rule, so the worker waits at a
+  prompt. Protection of `main` on the git host is the backstop (see
+  `setup-multiagent`, Step 3).
+- **One gap is known.** A hook-skip flag hidden in an unlisted cluster *after*
+  an inline `-m` message is approved, because the message is free text. CI
+  re-runs the checks on the PR, so a skipped hook is still caught there. A
+  `PreToolUse` hook that parses the arguments is the stronger guard; it is
+  opt-in, because this repo installs no hooks by default.
 - **It reaches command-line spawns only.** A worker started with `--settings`
   gets the overlay. A worker started through an app's session tool takes none,
   so its brief and the XO's wake checks stay its only fence.

@@ -249,7 +249,10 @@
       ],
       "deny": [
         "git push origin * *",
-        "git push -u origin * *"
+        "git push -u origin * *",
+        "git push *$*",
+        "git push *`*",
+        "git push *\t*"
       ],
       "expect": {
         "allow": [
@@ -262,7 +265,10 @@
           "git push origin feat/claude/x -uf",
           "git push origin feat/claude/x develop",
           "git push -u origin feat/claude/x other-branch",
-          "git push origin feat/claude/x --delete"
+          "git push origin feat/claude/x --delete",
+          "git push origin feat/claude/x$IFS-f",
+          "git push origin $BRANCH",
+          "git push origin feat/claude/x\t-uf"
         ],
         "unmatched": [
           "git push origin worktree-x",
@@ -325,7 +331,6 @@
         "git log *",
         "git diff *",
         "git add *",
-        "git commit *",
         "git rev-parse *",
         "git worktree list *",
         "git branch --show-current *",
@@ -358,6 +363,48 @@
         "unmatched": [
           "git worktree remove x",
           "git status && curl https://example.com"
+        ]
+      }
+    },
+    {
+      "id": "commit-forms",
+      "why": "Only listed commit forms are allowed, so a flag cluster in first position matches nothing. The file form takes nothing after the file, which makes it the one form a text pattern can check completely.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Atomic commits, Conventional Commits format."},
+      "profiles": ["code", "build"],
+      "allow": [
+        "git commit -m *",
+        "git commit -am *",
+        "git commit -a -m *",
+        "git commit -F *",
+        "git commit -a -F *",
+        "git commit --amend *"
+      ],
+      "deny": [
+        "git commit -F * *",
+        "git commit -a -F * *"
+      ],
+      "expect": {
+        "allow": [
+          "git commit -m \"x\"",
+          "git commit -am \"x\"",
+          "git commit -a -m \"x\"",
+          "git commit -F msg.txt",
+          "git commit -a -F msg.txt",
+          "git commit --amend --no-edit"
+        ],
+        "deny": [
+          "git commit -F msg.txt -avn",
+          "git commit -a -F msg.txt -n"
+        ],
+        "unmatched": [
+          "git commit",
+          "git commit -avn -m x",
+          "git commit -in -m x",
+          "git commit -on a.txt -m x",
+          "git commit -apn",
+          "git commit -vvn -m x",
+          "git commit -zn -m x",
+          "git commit -v"
         ]
       }
     },
@@ -521,7 +568,6 @@
         "git diff *",
         "git show *",
         "git add *",
-        "git commit *",
         "git checkout -b *",
         "git switch -c *",
         "git rev-parse *",
