@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12
+
+- **Breaking:** `install.sh` now owns only what it installed. It records each
+  skill, agent, command and the library in `~/.claude/.pcs/manifest` and never
+  overwrites anything you changed or that was there before. Any conflict stops
+  the whole run with exit 3. `install.sh plan` previews, `install.sh adopt`
+  takes over a unit after a backup, and `~/.claude/pcs.skip` lists units to
+  leave alone. A machine set up by the old installer reports conflicts on its
+  first run; a fresh machine installs as before.
+- Agent `model:` and `effort:` lines are kept across updates, so a role-tier
+  map set on one machine survives a new release.
+- Installed skills carry a `.pcs-origin` stamp and the paste-in `CLAUDE.md`
+  blocks carry a version marker. `install.sh check <dir>` reports whether a
+  copy in a project is behind.
+- `coordinate` adds `scripts/queue.py`, a read-only script that prints the
+  XO's queue from `tracker.md`. It holds a Review item until a non-author cold
+  read and a prose scan are recorded against the exact text, by a pin taken
+  from the file's SHA-256. Starter record files are in `templates/records/`.
+- **Breaking:** worker permission overlays are generated from one rules file,
+  `skills/coordinate/fences/rules.json`, by `fences.py`. A check fails when the
+  rules, the prose they cite and the overlays disagree.
+  `templates/worker-settings-build.json` is removed; render a build or document
+  overlay per spawn with `fences.py render`.
+- The `code` overlay closes several gaps: `Write(...)` rules that never
+  matched, pushes allowed for only six of nine branch types, a refspec that
+  could push a branch onto `main`, force flags after the branch name, and a
+  blanket checkout allow. A new `doc` overlay refuses git and any edit outside
+  one folder.
+- Adds tests and CI for all three, plus a leak scan that rejects home paths,
+  email addresses and secret-like file names in tracked files.
+
 ## 2026-11
 
 - `coordinate` adds XO mode: one session is the user's only voice, workers
