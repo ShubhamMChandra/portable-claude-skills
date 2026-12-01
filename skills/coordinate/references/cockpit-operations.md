@@ -112,11 +112,19 @@ things follow.
   cluster in first position) matches no allow rule, so the worker waits at a
   prompt. Protection of `main` on the git host is the backstop (see
   `setup-multiagent`, Step 3).
-- **One gap is known.** A hook-skip flag hidden in an unlisted cluster *after*
-  an inline `-m` message is approved, because the message is free text. CI
-  re-runs the checks on the PR, so a skipped hook is still caught there. A
-  `PreToolUse` hook that parses the arguments is the stronger guard; it is
-  opt-in, because this repo installs no hooks by default.
+- **Two gaps are known.** Both are approved, not stalled, because the text
+  still matches an allow rule.
+  1. A hook-skip flag hidden in an unlisted cluster *after* an inline `-m`
+     message. The message is free text. CI re-runs the checks on the PR, so a
+     skipped hook is still caught there.
+  2. An extra push argument joined to the branch name by a separator other
+     than a space, a tab, `$` or a backtick (some shells treat rarer characters
+     as whitespace). A glob can refuse listed characters; it cannot require
+     that a branch name holds only safe ones.
+
+  A `PreToolUse` hook or a wrapper that parses the arguments closes both. It is
+  the stronger guard and it is opt-in, because this repo installs no hooks by
+  default.
 - **It reaches command-line spawns only.** A worker started with `--settings`
   gets the overlay. A worker started through an app's session tool takes none,
   so its brief and the XO's wake checks stay its only fence.
