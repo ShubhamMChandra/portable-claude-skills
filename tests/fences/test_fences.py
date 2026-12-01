@@ -160,6 +160,13 @@ class CheckNegativeCases(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FENCE no-force-push [code]", out)
 
+    def test_removed_refspec_deny_names_rule(self):
+        self.rule("no-push-refspec")["deny"].remove("git push *:*")
+        self.save()
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn('FENCE no-push-refspec [code]: "git push origin feat/x:master"', out)
+
     def test_write_rule_fails_lint(self):
         self.rule("guard")["paths"]["deny"].append("Write(**/.gitignore)")
         self.save()
@@ -240,6 +247,12 @@ class Render(unittest.TestCase):
     def test_build_without_scratch_exits_2(self):
         res = run_cli("render", "build", "repo=%s" % self.tmp)
         self.assertEqual(res.returncode, 2)
+        self.assertIn("scratch", res.stderr)
+
+    def test_bare_build_names_every_missing_key(self):
+        res = run_cli("render", "build")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("repo", res.stderr)
         self.assertIn("scratch", res.stderr)
 
     def test_render_without_out_writes_temp_file(self):

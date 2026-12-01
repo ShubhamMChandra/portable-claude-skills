@@ -278,11 +278,13 @@ def resolve_params(data, profile, given):
     unknown = sorted(set(given) - set(specs))
     if unknown:
         raise FenceError("unknown parameter for profile %s: %s" % (profile, unknown[0]))
+    missing = [name for name, spec in specs.items()
+               if given.get(name, spec.get("default")) in (None, "")]
+    if missing:
+        raise FenceError("missing parameter for profile %s: %s" % (profile, ", ".join(missing)))
     resolved = {}
     for name, spec in specs.items():
         raw = given.get(name, spec.get("default"))
-        if raw is None or raw == "":
-            raise FenceError("missing parameter for profile %s: %s" % (profile, name))
         base = resolved[spec["relative_to"]] if spec.get("relative_to") else None
         value = to_posix_abs(raw, base)
         inside = spec.get("inside")

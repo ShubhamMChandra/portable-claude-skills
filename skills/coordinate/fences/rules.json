@@ -11,6 +11,9 @@
       "output": "skills/coordinate/templates/worker-settings.json",
       "params": {},
       "expect": {
+        "allow": [
+          "git fetch -u origin"
+        ],
         "unmatched": [
           "curl https://example.com",
           "git -C . push origin main",
@@ -86,7 +89,7 @@
       "profiles": ["code", "build"],
       "deny": [
         "*--no-verify*",
-        "git commit -n *",
+        "git commit -n*",
         "git commit * -n",
         "git commit * -n *"
       ],
@@ -95,6 +98,7 @@
           "git commit --no-verify -m x",
           "git push --no-verify origin feat/claude/x",
           "git commit -n -m x",
+          "git commit -nm x",
           "git commit -m x -n"
         ],
         "allow": [
@@ -109,9 +113,8 @@
       "profiles": ["code", "build"],
       "deny": [
         "git push *--force*",
-        "git push -f *",
-        "git push * -f",
-        "git push * -f *",
+        "git push -f*",
+        "git push * -f*",
         "git push +*",
         "git push * +*"
       ],
@@ -122,6 +125,8 @@
           "git push --force origin feat/claude/x",
           "git push -f origin feat/claude/x",
           "git push origin feat/claude/x -f",
+          "git push origin feat/claude/x -fu",
+          "git push -fu origin feat/claude/x",
           "git push origin +feat/claude/x"
         ]
       }
@@ -146,6 +151,62 @@
           "git push origin main",
           "git push origin feat/claude/x refs/heads/main",
           "cd sub && git push origin feat/x:main"
+        ]
+      }
+    },
+    {
+      "id": "no-push-refspec",
+      "why": "Workers push a branch by name and never need a src:dst refspec, which can retarget main, delete a remote branch, or name a URL remote.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Never commit directly to `main` — every change lands via PR, even one-line fixes."},
+      "profiles": ["code"],
+      "deny": [
+        "git push *:*"
+      ],
+      "expect": {
+        "deny": [
+          "git push origin feat/x:refs/heads/main",
+          "git push origin feat/x:master",
+          "git push origin :feat/x",
+          "git push https://example.com/o/r.git feat/claude/x",
+          "git push git@example.com:o/r.git feat/claude/x"
+        ]
+      }
+    },
+    {
+      "id": "no-git-output",
+      "why": "--output makes log, diff and show write a file anywhere, outside the worker's one namespace.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "One write namespace per worker, stated absolutely."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git *--output*"
+      ],
+      "expect": {
+        "deny": [
+          "git diff --output=/tmp/x HEAD",
+          "git log --output=/tmp/x",
+          "git show --output=/tmp/x HEAD",
+          "git diff HEAD --output /tmp/x"
+        ]
+      }
+    },
+    {
+      "id": "no-git-exec-options",
+      "why": "--upload-pack runs an arbitrary program and --ext-diff runs a configured external diff tool, smuggled through allowed fetch and diff.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "One write namespace per worker, stated absolutely."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git *--upload-pack*",
+        "git *--ext-diff*"
+      ],
+      "expect": {
+        "deny": [
+          "git fetch --upload-pack=x origin",
+          "git fetch origin --upload-pack x",
+          "git diff --ext-diff",
+          "git log -p --ext-diff"
+        ],
+        "allow": [
+          "git diff --no-ext-diff"
         ]
       }
     },

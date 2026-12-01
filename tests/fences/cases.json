@@ -97,7 +97,17 @@
         "gh api -X POST /x",
         "python -c \"print(1)\"",
         "node -e \"1\"",
-        "cd sub && git push origin feat/x:main"
+        "cd sub && git push origin feat/x:main",
+        "git push origin feat/x:refs/heads/main",
+        "git push origin feat/x:master",
+        "git push origin :feat/x",
+        "git push https://example.com/o/r.git feat/claude/x",
+        "git commit -nm x",
+        "git push origin feat/claude/x -fu",
+        "git fetch --upload-pack=x origin",
+        "git diff --output=/tmp/x HEAD",
+        "git log --output=/tmp/x",
+        "git diff --ext-diff"
       ],
       "unmatched": [
         "git push origin worktree-x",
@@ -129,7 +139,10 @@
         "git config user.name x",
         "python -c \"print(1)\"",
         "node -e \"1\"",
-        "git commit --no-verify -m x"
+        "git commit --no-verify -m x",
+        "git show --output=/tmp/x HEAD",
+        "git diff --ext-diff",
+        "git fetch --upload-pack=x origin"
       ],
       "unmatched": [
         "git checkout -- .",
