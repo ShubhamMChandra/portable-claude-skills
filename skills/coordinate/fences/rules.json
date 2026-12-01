@@ -1,0 +1,504 @@
+{
+  "//": "Single source for worker permission overlays. Edit this file, then run `python3 skills/coordinate/fences/fences.py sync` and `... check`. Shell patterns are written once and emitted as both Bash(...) and PowerShell(...). Every rule cites the sentence it enforces.",
+  "root": "../../..",
+  "vars": {
+    "branch_types": ["feat", "fix", "refactor", "docs", "test", "chore", "perf", "build", "ci"]
+  },
+  "profiles": {
+    "code": {
+      "mode": "acceptEdits",
+      "why": "PR-flow code and thread workers: commit, push a typed feature branch, open a PR, never merge.",
+      "output": "skills/coordinate/templates/worker-settings.json",
+      "params": {},
+      "expect": {
+        "unmatched": [
+          "curl https://example.com",
+          "git -C . push origin main",
+          "git rebase origin/main",
+          "git rebase -i HEAD~3",
+          "git reset --hard origin/main",
+          "git clean -fd",
+          "git checkout -- .",
+          "git checkout .",
+          "git restore .",
+          "git switch --discard-changes feat/claude/x",
+          "git switch main",
+          "git stash drop"
+        ]
+      }
+    },
+    "build": {
+      "mode": "acceptEdits",
+      "why": "Build workers that run scripts and read the repo broadly; write one scratch namespace; never push.",
+      "params": {
+        "repo": {"kind": "abspath"},
+        "scratch": {"kind": "abspath", "relative_to": "repo", "inside": "repo"}
+      },
+      "check_params": {"repo": "/srv/example-repo", "scratch": "out/scratch"},
+      "expect": {
+        "unmatched": [
+          "curl https://example.com",
+          "git checkout -- .",
+          "git reset --hard",
+          "git switch main",
+          "lsof -i"
+        ]
+      }
+    },
+    "doc": {
+      "mode": "dontAsk",
+      "why": "Document workers: write only their folder, run no git; the XO commits.",
+      "params": {
+        "repo": {"kind": "abspath", "default": "."},
+        "folder": {"kind": "abspath", "relative_to": "repo", "inside": "repo"}
+      },
+      "check_params": {"repo": "/srv/example-repo", "folder": "deliverables/t1"},
+      "expect": {
+        "unmatched": [
+          "ls",
+          "python build.py",
+          "curl https://example.com"
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "guard",
+      "why": "A worker must not edit the files that fence it: settings, hooks, ignore rules, overlays, and this rules file.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "never disarm a check to pass it"},
+      "profiles": ["code", "build", "doc"],
+      "paths": {
+        "deny": [
+          "Edit(**/.claude/settings*.json)",
+          "Edit(**/.claude/hooks/**)",
+          "Edit(**/.githooks/**)",
+          "Edit(**/.gitignore)",
+          "Edit(**/worker-settings*.json)",
+          "Edit(**/fences/**)"
+        ]
+      }
+    },
+    {
+      "id": "no-verify",
+      "why": "Skipping hooks disarms the commit-time checks.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Never `--no-verify`, never force-push shared branches."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "*--no-verify*",
+        "git commit -n *",
+        "git commit * -n",
+        "git commit * -n *"
+      ],
+      "expect": {
+        "deny": [
+          "git commit --no-verify -m x",
+          "git push --no-verify origin feat/claude/x",
+          "git commit -n -m x",
+          "git commit -m x -n"
+        ],
+        "allow": [
+          "git commit -m x -nope"
+        ]
+      }
+    },
+    {
+      "id": "no-force-push",
+      "why": "A force push rewrites a shared branch other sessions are reading.",
+      "anchor": {"file": "skills/coordinate/SKILL.md", "quote": "Never force-push. A rejected normal push = stop and surface it."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git push *--force*",
+        "git push -f *",
+        "git push * -f",
+        "git push * -f *",
+        "git push +*",
+        "git push * +*"
+      ],
+      "expect": {
+        "deny": [
+          "git push origin feat/x --force",
+          "git push origin feat/x --force-with-lease",
+          "git push --force origin feat/claude/x",
+          "git push -f origin feat/claude/x",
+          "git push origin feat/claude/x -f",
+          "git push origin +feat/claude/x"
+        ]
+      }
+    },
+    {
+      "id": "no-push-main",
+      "why": "Main changes only through a merged PR, never by a direct push or a refspec that targets main.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Never commit directly to `main` — every change lands via PR, even one-line fixes."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git push * main",
+        "git push * main *",
+        "git push *:main",
+        "git push *:main *",
+        "git push *refs/heads/main",
+        "git push *refs/heads/main *"
+      ],
+      "expect": {
+        "deny": [
+          "git push origin feat/x:main",
+          "git push origin HEAD:main",
+          "git push origin main",
+          "git push origin feat/claude/x refs/heads/main",
+          "cd sub && git push origin feat/x:main"
+        ]
+      }
+    },
+    {
+      "id": "push-typed-branch",
+      "why": "Workers push only branches named <type>/<author>/<slug>, for every Conventional Commits type.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Branch naming encodes the author:** `<type>/<agent-or-human>/<slug>`"},
+      "profiles": ["code"],
+      "allow": [
+        "git push origin {branch_type}/*",
+        "git push -u origin {branch_type}/*"
+      ],
+      "expect": {
+        "allow": [
+          "git push origin {branch_type}/claude/x",
+          "git push -u origin {branch_type}/claude/x",
+          "git push origin fix/claude/x-f",
+          "git push origin feat/claude/x-n"
+        ],
+        "unmatched": [
+          "git push origin worktree-x",
+          "git push origin my-branch",
+          "git push origin feature/claude/x"
+        ]
+      }
+    },
+    {
+      "id": "no-merge-in",
+      "why": "Updating from main is fresh-cut plus cherry-pick; pull and merge of main create merge-in commits.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Never merge `main` *into* a feature branch"},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git pull *",
+        "git merge *main*"
+      ],
+      "expect": {
+        "deny": [
+          "git pull origin main",
+          "git pull",
+          "git pull --rebase origin main",
+          "git merge main",
+          "git merge origin/main",
+          "git merge --no-ff origin/main"
+        ],
+        "unmatched": [
+          "git merge feat/claude/other"
+        ]
+      }
+    },
+    {
+      "id": "fresh-cut",
+      "why": "Fetch, cut a new typed branch, and cherry-pick: the sanctioned way to update from main.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "cut a fresh branch from `origin/main` and cherry-pick the commits onto it."},
+      "profiles": ["code"],
+      "allow": [
+        "git fetch *",
+        "git switch -c *",
+        "git checkout -b *",
+        "git cherry-pick *"
+      ],
+      "expect": {
+        "allow": [
+          "git fetch origin",
+          "git fetch",
+          "git switch -c feat/claude/x",
+          "git checkout -b fix/claude/y",
+          "git cherry-pick abc123"
+        ]
+      }
+    },
+    {
+      "id": "pr-flow",
+      "why": "Inspect, stage, commit, and open or read a PR and its CI.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "every change lands via PR, even one-line fixes."},
+      "profiles": ["code"],
+      "allow": [
+        "git status *",
+        "git log *",
+        "git diff *",
+        "git add *",
+        "git commit *",
+        "git rev-parse *",
+        "git worktree list *",
+        "git branch --show-current *",
+        "git branch -a *",
+        "gh pr create *",
+        "gh pr view *",
+        "gh pr list *",
+        "gh run view *",
+        "gh run list *"
+      ],
+      "expect": {
+        "allow": [
+          "git status",
+          "git log --oneline -5",
+          "git diff origin/main...HEAD",
+          "git add -A",
+          "git commit -m \"x\"",
+          "git commit -m \"x-n\"",
+          "git rev-parse --show-toplevel",
+          "git worktree list",
+          "git branch --show-current",
+          "git branch -a",
+          "gh pr create --body-file body.md",
+          "gh pr view 12",
+          "gh pr list",
+          "gh run view 5 --log-failed",
+          "gh run list",
+          "git status && git log --oneline -5"
+        ],
+        "unmatched": [
+          "git worktree remove x",
+          "git status && curl https://example.com"
+        ]
+      }
+    },
+    {
+      "id": "run-tests",
+      "why": "Workers run the test suite before they push; CI is the gate.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Green CI is required to merge"},
+      "profiles": ["code"],
+      "allow": [
+        {"pattern": "pytest *", "broad": "pytest runs repository test code by design; the suite is what the worker must run."},
+        "python -m pytest *",
+        "npm test *"
+      ],
+      "expect": {
+        "allow": [
+          "pytest -q",
+          "pytest",
+          "python -m pytest tests",
+          "npm test",
+          "pytest -q 2>&1"
+        ],
+        "unmatched": [
+          "python tests/run.py"
+        ]
+      }
+    },
+    {
+      "id": "no-merge-pr",
+      "why": "A worker opens a PR and never merges it; merge authority is the user's.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "opens PR, never merges"},
+      "profiles": ["code", "build"],
+      "deny": [
+        "gh pr merge *"
+      ],
+      "expect": {
+        "deny": ["gh pr merge 12", "gh pr merge"]
+      }
+    },
+    {
+      "id": "no-deploy",
+      "why": "Running workflows is deploy authority, which only the user grants.",
+      "anchor": {"file": "skills/coordinate/SKILL.md", "quote": "merge/deploy authority comes from the user only."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "gh workflow *"
+      ],
+      "expect": {
+        "deny": ["gh workflow run ci.yml"]
+      }
+    },
+    {
+      "id": "no-outward-writes",
+      "why": "Repo settings changes and write calls to the host API are outward actions that need the user's grant.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "outward actions happen only inside an explicit grant from the Captain"},
+      "profiles": ["code", "build"],
+      "deny": [
+        "gh repo edit *",
+        "gh api -X *",
+        "gh api * -X *",
+        "gh api --method *",
+        "gh api * --method *",
+        "gh api *--method=*",
+        "gh api -f *",
+        "gh api * -f *",
+        "gh api -F *",
+        "gh api * -F *",
+        "gh api *--field*",
+        "gh api *--raw-field*",
+        "gh api *--input*"
+      ],
+      "expect": {
+        "deny": [
+          "gh repo edit --visibility public",
+          "gh api --method DELETE /repos/x",
+          "gh api -X POST /x",
+          "gh api /repos/x/issues -f title=t"
+        ],
+        "unmatched": [
+          "gh api /repos/x/pulls"
+        ]
+      }
+    },
+    {
+      "id": "no-git-config",
+      "why": "git config can unset hook paths and identity, the state the checks inspect.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "unsetting the state a hook inspects"},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git config *"
+      ],
+      "expect": {
+        "deny": ["git config user.name x", "git config core.hooksPath /dev/null"]
+      }
+    },
+    {
+      "id": "no-force-delete",
+      "why": "Force-deleting a branch is the XO's sanctioned exception, never a worker's.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "XO only, never workers."},
+      "profiles": ["code", "build"],
+      "deny": [
+        "git branch -D *",
+        "git branch * -D",
+        "git branch * -D *",
+        "git branch *--force*",
+        "git branch -f *",
+        "git branch * -f",
+        "git branch * -f *"
+      ],
+      "expect": {
+        "deny": [
+          "git branch -D feat/claude/x",
+          "git branch --delete --force feat/claude/x",
+          "git branch -d -f feat/claude/x"
+        ],
+        "unmatched": [
+          "git branch -d feat/claude/x",
+          "git branch -d feat/claude/x-fix"
+        ]
+      }
+    },
+    {
+      "id": "no-inline-code",
+      "why": "Inline interpreter code can run any action, so it walks around every command-text fence here.",
+      "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "never disarm a check to pass it"},
+      "profiles": ["code", "build"],
+      "deny": [
+        "python -c *",
+        "python3 -c *",
+        "py -c *",
+        "node -e *",
+        "node --eval *"
+      ],
+      "expect": {
+        "deny": ["python -c \"print(1)\"", "node -e \"1\"", "python3 -c \"import os\""]
+      }
+    },
+    {
+      "id": "build-no-push",
+      "why": "A build worker writes one scratch namespace and the owner integrates, so it never pushes.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "ONE scratch namespace only"},
+      "profiles": ["build"],
+      "deny": [
+        "git push *"
+      ],
+      "expect": {
+        "deny": [
+          "git push",
+          "git push origin feat/claude/x",
+          "git push -u origin fix/claude/y"
+        ]
+      }
+    },
+    {
+      "id": "build-tools",
+      "why": "Build workers run scripts and package tools and read the repo broadly.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "a generous-tooling one for build workers that run scripts and read broadly."},
+      "profiles": ["build"],
+      "allow": [
+        "git status *",
+        "git log *",
+        "git diff *",
+        "git show *",
+        "git add *",
+        "git commit *",
+        "git checkout -b *",
+        "git switch -c *",
+        "git rev-parse *",
+        {"pattern": "pytest *", "broad": "pytest runs repository test code by design."},
+        "python -m pytest *",
+        {"pattern": "python *", "broad": "Build workers run repository scripts; inline -c code stays denied."},
+        {"pattern": "py *", "broad": "Windows launcher for the same script runs; inline -c code stays denied."},
+        "pip install *",
+        "pip list *",
+        {"pattern": "node *", "broad": "Build workers run repository JS scripts; inline -e code stays denied."},
+        {"pattern": "npm run *", "broad": "npm scripts are arbitrary commands defined by the repo."},
+        "npm test *",
+        "npm install *",
+        {"pattern": "npx *", "broad": "npx runs any package binary, which build pipelines need."},
+        {"pattern": "ls *", "broad": "Directory listing is read-only."}
+      ],
+      "paths": {
+        "allow": ["Read({repo}/**)"]
+      },
+      "expect": {
+        "allow": [
+          "git status",
+          "git log --oneline -3",
+          "git diff",
+          "git show HEAD",
+          "git add out/scratch",
+          "git commit -m \"build\"",
+          "git checkout -b feat/claude/build",
+          "git switch -c feat/claude/build",
+          "git rev-parse HEAD",
+          "pytest -q",
+          "python -m pytest tests",
+          "python scripts/build.py",
+          "py scripts/build.py",
+          "pip install -r requirements.txt",
+          "pip list",
+          "node scripts/build.js",
+          "npm run build",
+          "npm test",
+          "npm install",
+          "npx tsc --noEmit",
+          "ls",
+          "ls -la"
+        ]
+      }
+    },
+    {
+      "id": "build-scratch",
+      "why": "A build worker edits only its one scratch namespace.",
+      "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "One write namespace per worker, stated absolutely."},
+      "profiles": ["build"],
+      "paths": {
+        "allow": ["Edit({scratch}/**)"]
+      }
+    },
+    {
+      "id": "doc-no-git",
+      "why": "Document workers run no git; the XO commits their folder.",
+      "anchor": {"file": "skills/coordinate/references/xo-protocol.md", "quote": "Runs no git; the XO commits."},
+      "profiles": ["doc"],
+      "deny": [
+        "git",
+        "git *"
+      ],
+      "expect": {
+        "deny": ["git", "git status", "git commit -m x", "git -C . push origin main"]
+      }
+    },
+    {
+      "id": "doc-folder",
+      "why": "A document worker writes only inside its folder.",
+      "anchor": {"file": "skills/coordinate/references/xo-protocol.md", "quote": "Writes only `<folder>`."},
+      "profiles": ["doc"],
+      "paths": {
+        "allow": ["Edit({folder}/**)"]
+      }
+    }
+  ]
+}
