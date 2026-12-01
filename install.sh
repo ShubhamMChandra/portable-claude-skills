@@ -127,11 +127,13 @@ merge_pins() {
 }
 
 # Hash a directory: sorted "<path><TAB><blob hash>" lines, top-level .pcs-origin excluded.
+# .DS_Store is excluded too: macOS Finder writes one into any folder it shows,
+# and that must not turn an untouched skill into a "local edit" conflict.
 dir_hash() {
   local d="$1" tmp="$WORK/dirhash"
   (
     cd "$d"
-    find . -type f ! -path ./.pcs-origin | sed 's#^\./##' | LC_ALL=C sort > "$tmp.files"
+    find . -type f ! -path ./.pcs-origin ! -name .DS_Store | sed 's#^\./##' | LC_ALL=C sort > "$tmp.files"
     find . -type l | sed 's#^\./##' | LC_ALL=C sort > "$tmp.links"
     if [[ -s "$tmp.files" ]]; then
       # Absolute paths: inside a git checkout, --stdin-paths resolves relative

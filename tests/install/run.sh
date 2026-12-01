@@ -494,5 +494,15 @@ check "19b second run exits 0" rc_is "$rc" 0
 check "19c second run byte-identical" same_text "$(snapshot "$h")" "$before"
 check "19d plan is clean" clean_plan "$h"
 
+# ---------------------------------------------------------------------------
+scenario "a Finder .DS_Store inside an installed skill is not a local edit"
+h="$(new_home t20)"
+pcs "$h" > /dev/null
+printf 'finder metadata\n' > "$h/.claude/skills/teach-me/.DS_Store"
+pcs "$h"; rc=$?
+check "20a install exits 0" rc_is "$rc" 0
+check "20b skill reported as same, not conflict" has '^same +skill:teach-me '
+check "20c the .DS_Store file is left alone" test -f "$h/.claude/skills/teach-me/.DS_Store"
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" == 0 ]]
