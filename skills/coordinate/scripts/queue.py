@@ -257,6 +257,10 @@ def gate(doc_path, doc_display, checks):
         return current, "brief.md has no ## Log section", brief
     if brief.problems:
         return current, "brief.md has %d problem(s)" % len(brief.problems), brief
+    # Without a Drafted line the author is unknown, so the non-author rule
+    # below could never fire. Hold instead of assuming.
+    if not any(e.kind == "Drafted" for e in brief.entries):
+        return current, "no Drafted line, so the author is unknown", brief
     required = required_checks(checks)
     newest = {}
     for e in brief.entries:

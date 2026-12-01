@@ -130,6 +130,24 @@ class TestReviewGate(QueueTestCase):
         self.assertEqual(code, 0)
         self.assertHeld(out, "R1", "cold read was by the author (worker-a)")
 
+    def test_no_drafted_line_is_held(self):
+        # No Drafted line means no known author, so the non-author rule
+        # cannot be checked. The item must be held, not passed.
+        tmp = os.path.join(self.cwd, "no-drafted")
+        shutil.copytree(self.fx("clean"), tmp)
+        brief = os.path.join(tmp, "work", "r1", "brief.md")
+        with open(brief) as fh:
+            kept = [ln for ln in fh if " Drafted:" not in ln and "continuation note" not in ln]
+        with open(brief, "w") as fh:
+            fh.writelines(kept)
+        code, out, _ = self.queue(tmp)
+        self.assertEqual(code, 0)
+        self.assertHeld(out, "R1", "no Drafted line")
+        self.assertEqual(self.section(out, "REVIEW"), [])
+        code, _, err = self.run_tool("cleared", os.path.join(tmp, "work", "r1", "memo.md"))
+        self.assertEqual(code, 1)
+        self.assertIn("no Drafted line", err)
+
     def test_checks_override(self):
         code, out, _ = self.queue(self.fx("checks-override"))
         self.assertEqual(code, 0)
