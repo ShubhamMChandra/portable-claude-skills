@@ -58,8 +58,20 @@ for f in "${files[@]}"; do
       report "$f: file name looks like a secret" ;;
   esac
   [[ -f "$REPO/$f" ]] || continue
-  if allowed "$f"; then continue; fi
   path="$REPO/$f"
+
+  # The private deny list applies everywhere, allowlisted paths included.
+  if [[ -n "$WORDS" ]]; then
+    while IFS= read -r w; do
+      w="$(printf '%s' "$w" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+      [[ -n "$w" && "${w:0:1}" != "#" ]] || continue
+      if grep -qiF -- "$w" "$path"; then
+        report "$f: contains a denied word (line $(grep -niF -- "$w" "$path" | head -n 1 | cut -d: -f1))"
+      fi
+    done < "$WORDS"
+  fi
+
+  if allowed "$f"; then continue; fi
 
   while IFS= read -r hit; do
     [[ -n "$hit" ]] || continue
@@ -74,16 +86,6 @@ for f in "${files[@]}"; do
     if printf '%s\n' "$match" | grep -qE "$EMAIL_OK"; then continue; fi
     report "$f:${hit%%:*}: email address $match"
   done < <(grep -noIE "$EMAIL_RE" "$path" || true)
-
-  if [[ -n "$WORDS" ]]; then
-    while IFS= read -r w; do
-      w="$(printf '%s' "$w" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-      [[ -n "$w" && "${w:0:1}" != "#" ]] || continue
-      if grep -qiF -- "$w" "$path"; then
-        report "$f: contains a denied word (line $(grep -niF -- "$w" "$path" | head -n 1 | cut -d: -f1))"
-      fi
-    done < "$WORDS"
-  fi
 done
 
 if ((findings > 0)); then
