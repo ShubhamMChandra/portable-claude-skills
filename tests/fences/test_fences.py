@@ -154,11 +154,13 @@ class CheckNegativeCases(unittest.TestCase):
         self.assertIn("expected deny", out)
 
     def test_removed_force_deny_names_rule(self):
-        self.rule("no-force-push")["deny"].remove("git push *--force*")
+        # The "+refspec" spelling is caught by this one pattern only, so
+        # removing it must fail the check and name the rule.
+        self.rule("no-force-push")["deny"].remove("git push * +*")
         self.save()
         code, out = self.check()
         self.assertEqual(code, 1)
-        self.assertIn("FENCE no-force-push [code]", out)
+        self.assertIn('FENCE no-force-push [code]: "git push origin +feat/claude/x"', out)
 
     def test_removed_refspec_deny_names_rule(self):
         self.rule("no-push-refspec")["deny"].remove("git push *:*")

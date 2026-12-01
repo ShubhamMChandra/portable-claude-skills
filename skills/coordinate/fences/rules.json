@@ -88,21 +88,38 @@
       "anchor": {"file": "skills/multiagent-conventions/SKILL.md", "quote": "Never `--no-verify`, never force-push shared branches."},
       "profiles": ["code", "build"],
       "deny": [
-        "*--no-verify*",
+        "*--no-veri*",
         "git commit -n*",
-        "git commit * -n",
-        "git commit * -n *"
+        "git commit * -n*",
+        "git commit -an*",
+        "git commit * -an*",
+        "git commit -vn*",
+        "git commit * -vn*",
+        "git commit -qn*",
+        "git commit * -qn*",
+        "git commit -sn*",
+        "git commit * -sn*",
+        "git commit -en*",
+        "git commit * -en*",
+        "git commit -pn*",
+        "git commit * -pn*"
       ],
       "expect": {
         "deny": [
           "git commit --no-verify -m x",
+          "git commit --no-verif -m x",
           "git push --no-verify origin feat/claude/x",
           "git commit -n -m x",
           "git commit -nm x",
-          "git commit -m x -n"
+          "git commit -m x -n",
+          "git commit -m x -nope",
+          "git commit -an -m x",
+          "git commit -vn",
+          "git commit -m x -an"
         ],
         "allow": [
-          "git commit -m x -nope"
+          "git commit -m x-n",
+          "git commit -am x"
         ]
       }
     },
@@ -112,9 +129,10 @@
       "anchor": {"file": "skills/coordinate/SKILL.md", "quote": "Never force-push. A rejected normal push = stop and surface it."},
       "profiles": ["code", "build"],
       "deny": [
-        "git push *--force*",
+        "git push *--for*",
         "git push -f*",
         "git push * -f*",
+        "git push -*f* origin *",
         "git push +*",
         "git push * +*"
       ],
@@ -122,11 +140,15 @@
         "deny": [
           "git push origin feat/x --force",
           "git push origin feat/x --force-with-lease",
+          "git push origin feat/x --forc",
           "git push --force origin feat/claude/x",
           "git push -f origin feat/claude/x",
           "git push origin feat/claude/x -f",
           "git push origin feat/claude/x -fu",
           "git push -fu origin feat/claude/x",
+          "git push -uf origin feat/claude/x",
+          "git push -vf origin feat/claude/x",
+          "git push -qf origin feat/claude/x",
           "git push origin +feat/claude/x"
         ]
       }
@@ -195,18 +217,24 @@
       "anchor": {"file": "skills/coordinate/references/cockpit-operations.md", "quote": "One write namespace per worker, stated absolutely."},
       "profiles": ["code", "build"],
       "deny": [
-        "git *--upload-pack*",
-        "git *--ext-diff*"
+        "git *--upl*",
+        "git *--ext",
+        "git *--ext *",
+        "git *--ext-*"
       ],
       "expect": {
         "deny": [
           "git fetch --upload-pack=x origin",
           "git fetch origin --upload-pack x",
+          "git fetch --upl=x origin",
           "git diff --ext-diff",
+          "git diff --ext",
+          "git diff --ext-d HEAD",
           "git log -p --ext-diff"
         ],
         "allow": [
-          "git diff --no-ext-diff"
+          "git diff --no-ext-diff",
+          "git log --extended-regexp --grep=x"
         ]
       }
     },
@@ -219,12 +247,22 @@
         "git push origin {branch_type}/*",
         "git push -u origin {branch_type}/*"
       ],
+      "deny": [
+        "git push origin * *",
+        "git push -u origin * *"
+      ],
       "expect": {
         "allow": [
           "git push origin {branch_type}/claude/x",
           "git push -u origin {branch_type}/claude/x",
           "git push origin fix/claude/x-f",
           "git push origin feat/claude/x-n"
+        ],
+        "deny": [
+          "git push origin feat/claude/x -uf",
+          "git push origin feat/claude/x develop",
+          "git push -u origin feat/claude/x other-branch",
+          "git push origin feat/claude/x --delete"
         ],
         "unmatched": [
           "git push origin worktree-x",
@@ -423,7 +461,7 @@
         "git branch -D *",
         "git branch * -D",
         "git branch * -D *",
-        "git branch *--force*",
+        "git branch *--forc*",
         "git branch -f *",
         "git branch * -f",
         "git branch * -f *"
