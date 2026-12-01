@@ -1,6 +1,7 @@
 <!-- Template: append these sections to the project's CLAUDE.md (Step 4 of
      setup-multiagent). Fill the placeholders; delete what doesn't apply. -->
 
+<!-- pcs:block multi-session v1 -->
 ## Multi-session work
 
 Several Claude sessions may work this repo at once, on different workstreams:
@@ -37,3 +38,4 @@ Add these when the codebase earns them, not before:
 - **A shared-counter gate in CI** if a numbered sequence appears (migrations most
   commonly): concurrent branches each take "the next" number, both PRs stay green in
   isolation, and the collision only lands on main.
+<!-- /pcs:block -->
