@@ -1,0 +1,10 @@
+# Paths skipped by tests/leak-scan.sh content checks. Shell globs, one per line.
+# Every entry says why. File-name checks still apply to these paths.
+
+# Vendored from ckelsoe/prompt-architect (MIT): a worked prompt example uses a
+# made-up company email address.
+skills/prompt-architect/references/frameworks/tidd-ec.md
+
+# Vendored from ndpvt-web/prompt-improver (MIT): an example prompt uses a
+# placeholder email address.
+skills/prompt-improver/references/examples.md

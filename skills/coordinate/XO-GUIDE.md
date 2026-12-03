@@ -35,6 +35,7 @@ tell the XO.
 ## Part 2 — Block for the project's `CLAUDE.md`
 
 ```markdown
+<!-- pcs:block xo-sessions v1 -->
 ## Sessions (XO protocol)
 
 Every session is exactly one kind. Which one you are decides what you may write.
@@ -67,6 +68,7 @@ in one batch, in reading order, after the checks; never "hold your read".
 
 [Project-specific fences: confidentiality, paths that are read-only, what must
 never leave the machine.]
+<!-- /pcs:block -->
 ```
 
 ## Part 3 — Kickoff prompt for the XO
