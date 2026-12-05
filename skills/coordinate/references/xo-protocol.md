@@ -130,6 +130,13 @@ the fence:
 - Its draft reaches the user only after the XO's gates and a non-author cold read.
 - Any confidentiality rules for the project, verbatim.
 
+A worker spawned from the command line also gets a real fence. Render the `doc`
+overlay for its folder ([SKILL.md](../SKILL.md) gives the command), pass the
+printed file to `--settings`, and spawn with `--permission-mode dontAsk`. That
+overlay refuses every git command and every edit outside the folder. A worker
+started through an app's session tool takes no overlay, so for it these fences
+stay prose.
+
 Size each task to one sitting (two hours or less) and make it resumable from
 disk.
 

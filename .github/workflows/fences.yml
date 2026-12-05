@@ -1,0 +1,36 @@
+name: fences
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: fences-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  fences:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 3.9 is the floor, because it is the Python that macOS ships. The
+          # newest Ubuntu image has no 3.9 build, so the floor runs on 24.04.
+          - os: ubuntu-24.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests/fences -v
+      - name: Fence check
+        run: python3 skills/coordinate/fences/fences.py check
