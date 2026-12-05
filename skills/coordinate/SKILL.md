@@ -130,6 +130,18 @@ what it gates. Three rules guard it: a non-author cold read before any Review
 item, a stated default on silence for reversible picks, and one ready-to-read
 drop after the checks. It also has a documents mode for repos with no PRs or CI.
 
+Print the queue with this command at every wake, from the project folder, and
+relay what it prints:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/queue.py"
+```
+
+It reads `tracker.md` and holds any Review item whose cold read is missing,
+stale, or done by the author. `queue.py pin <file>` prints the pin a reader
+records. `queue.py cleared <file>` exits non-zero when that exact text is not
+cleared, so an export step can refuse it.
+
 The full protocol is in [references/xo-protocol.md](references/xo-protocol.md);
 the worker brief is [templates/worker-brief.md](templates/worker-brief.md).
 To set it up on a new project (CLAUDE.md block and kickoff prompt), see

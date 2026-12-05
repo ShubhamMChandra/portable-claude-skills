@@ -15,9 +15,11 @@ For one or two sessions, the plain `/coordinate` board is enough.
 2. **Add the block in Part 2 to your project's `CLAUDE.md`.** Every session
    reads `CLAUDE.md` at start, so this is how workers learn the fences. Fill
    the brackets.
-3. **Create the record files** the block names: a board (`tracker.md`), a
-   decisions log (`decisions.md`), and a hand-off folder (`notes/handoff/`).
-   Empty files are fine; the XO fills them.
+3. **Create the record files** the block names by copying the starters in
+   [templates/records/](templates/records/): `tracker.md` (the board),
+   `decisions.md`, and `handoff-summary.md` as
+   `notes/handoff/<date>-xo-summary.md`. Do not start from empty files. The
+   XO's queue script reads the board's two headings and stops without them.
 4. **Start one session and paste the prompt in Part 3.** Title it
    `[Project] XO <date>`. From now on, type only into this session.
 5. **Run the first worker with you watching.** Ask the XO for a trivial task.
@@ -94,6 +96,6 @@ deliverables or commits.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Two sessions ask you the same thing | A worker is talking to you | Re-paste Part 2; tell the XO to re-brief it |
-| A draft reaches you with jargon | The cold read was skipped or done by the author | Ask the XO for the cold-read line in that folder's `brief.md` |
+| A draft reaches you with jargon | The cold read was skipped or done by the author | Ask the XO to run the queue script. It holds any Review item without a non-author `Cleared cold-read` line in that folder's `brief.md` |
 | A worker committed or pushed | Brief missing "run no git" | Fix the brief template; check `git log` at each wake |
 | The XO forgets yesterday | Old XO kept past its block | Start a fresh XO; make sure the hand-off summary was merged |
